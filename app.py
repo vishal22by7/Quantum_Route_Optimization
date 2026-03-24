@@ -31,9 +31,8 @@ def get_cached_map(city, radius):
     engine.download_city_graph(dist=radius)
     return engine
 
-@st.cache_data(show_spinner=False)
-def get_cached_matrix(_engine, n_points, radius_limit):
-    """Samples nodes and builds a distance matrix, cached by point count."""
+def get_matrix(_engine, n_points, radius_limit):
+    """Samples nodes and builds a distance matrix (fast, no caching needed to allow resampling)."""
     nodes = _engine.sample_delivery_nodes(n_nodes=n_points, max_radius_meters=radius_limit)
     matrix = _engine.build_distance_matrix()
     return nodes, matrix
@@ -57,7 +56,7 @@ if 'map_engine_loc' not in st.session_state or st.session_state.map_engine_loc !
             st.session_state.route = None
             
             # Efficient sampling within the currently loaded map
-            nodes, matrix = get_cached_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
+            nodes, matrix = get_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
             st.session_state.delivery_nodes = nodes
             st.session_state.dist_matrix = matrix
         except Exception as e:
@@ -71,7 +70,7 @@ engine = st.session_state.map_engine
 
 if 'delivery_nodes' not in st.session_state or st.sidebar.button("Resample Waypoints"):
     with st.spinner("Calculating feasible transport waypoints..."):
-        nodes, matrix = get_cached_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
+        nodes, matrix = get_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
         st.session_state.delivery_nodes = nodes
         st.session_state.dist_matrix = matrix
         st.session_state.route = None
