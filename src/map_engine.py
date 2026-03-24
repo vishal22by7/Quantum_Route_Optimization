@@ -31,12 +31,13 @@ class MapEngine:
         print(f"Graph downloaded: {len(self.nodes)} intersections, {len(self.edges)} streets.")
         return self.graph
 
-    def sample_delivery_nodes(self, n_nodes=4, seed=42, max_radius_meters=5000):
+    def sample_delivery_nodes(self, n_nodes=4, seed=None, max_radius_meters=5000):
         """Randomly selects N valid intersection nodes within a driving radius."""
         if self.graph is None:
             raise ValueError("You must download the graph first.")
             
-        random.seed(seed)
+        if seed is not None:
+            random.seed(seed)
         all_nodes = list(self.graph.nodes())
         
         # Ensure we pick nodes that belong to the largest connected component 

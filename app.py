@@ -55,10 +55,9 @@ if 'map_engine_loc' not in st.session_state or st.session_state.map_engine_loc !
             st.session_state.map_error = None
             st.session_state.route = None
             
-            # Efficient sampling within the currently loaded map
-            nodes, matrix = get_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
-            st.session_state.delivery_nodes = nodes
-            st.session_state.dist_matrix = matrix
+            # Reset points to trigger fresh sampling
+            if 'delivery_nodes' in st.session_state:
+                del st.session_state.delivery_nodes
         except Exception as e:
             st.session_state.map_error = str(e)
 
@@ -68,12 +67,18 @@ if st.session_state.get('map_error'):
     
 engine = st.session_state.map_engine
 
-if 'delivery_nodes' not in st.session_state or st.sidebar.button("Resample Waypoints"):
+# Waypoint Sampling Logic (Reactive to sliders and manual resample button)
+should_resample = st.sidebar.button("Resample Waypoints")
+params_changed = st.session_state.get('last_n_stops') != n_stops or st.session_state.get('last_radius') != map_radius
+
+if 'delivery_nodes' not in st.session_state or should_resample or params_changed:
     with st.spinner("Calculating feasible transport waypoints..."):
         nodes, matrix = get_matrix(st.session_state.map_engine, n_stops, map_radius * 0.8)
         st.session_state.delivery_nodes = nodes
         st.session_state.dist_matrix = matrix
         st.session_state.route = None
+        st.session_state.last_n_stops = n_stops
+        st.session_state.last_radius = map_radius
 
 if st.sidebar.button("Execute Quantum Optimization", type="primary"):
     with st.spinner("Initiating QAOA Simulator & Classical Baseline routines..."):
